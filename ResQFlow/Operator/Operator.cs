@@ -1,18 +1,29 @@
-namespace ResQFlow;
-
-public class Operator
+namespace ResQFlow
 {
-    public string Name { get; set; }
-    public string Password { get; set; }
-
-    public Operator(string name, string password)
+    public class Operator
     {
-        Name = name;
-        Password = password;
-    }
+        public string Name { get; private set; }
+        public string Password { get; private set; }
 
-    public override string ToString()
-    {
-        return $"Operator {{ Name = '{Name}', Password = '[PROTECTED]' }}";
+        public Operator(string name, string password)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new InvalidOperatorException("Name cannot be empty.");
+            }
+
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 4)
+            {
+                throw new InvalidOperatorException("Password must be at least 4 characters.");
+            }
+
+            this.Name = name;
+            this.Password = password;
+        }
+
+        public override string ToString()
+        {
+            return $"Operator {{ Name = '{Name}', Password = '[PROTECTED]' }}";
+        }
     }
 }
