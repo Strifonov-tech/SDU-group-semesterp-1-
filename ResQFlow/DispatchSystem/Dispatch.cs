@@ -9,10 +9,9 @@ public class Dispatch
 
     public Dispatch(Incident incident, List<EmergencyUnit> assignedUnits)
     {
-
         this.incident = incident;
         this.assignedUnits = assignedUnits;
-        incident.IncidentStatus(IncidentStatus.DISPATCHED);
+        incident.SetStatus(IncidentStatus.DISPATCHED);
         foreach (EmergencyUnit unit in assignedUnits)
         {
             unit.isAvailable = false;
@@ -45,6 +44,12 @@ public class Dispatch
         } //Basiclly the unit is called back, it can be because its be wrongfully sent or some other reason;
     }
 
-
-
+    public void FinishDispatch()
+    {
+        foreach (EmergencyUnit unit in assignedUnits)
+        {
+            unit.isAvailable = true;
+        }
+        assignedUnits.Clear();
+    }
 }

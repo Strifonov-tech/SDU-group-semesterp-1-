@@ -1,29 +1,67 @@
 namespace ResQFlow;
 
-public class Incident
+public interface IIncident
 {
-   public uint priority { get; private set; }
-   public string location { get; private set; }
-   public string description { get; private set; }
-   public uint numOfPeople { get; private set; }
-   public DateTime timestamp { get; }
-   public DateTime timeOfOccurrence { get; private set; }
-   public uint incidentId { get; }
-   public IncidentStatus status { get; private set; }
+    int Id { get; set; }
+    string Title { get; set; }
+    string Description { get; set; }
+    string Location { get; set; }
+    DateTime CallTimestamp { get; set; }
+    string CallerName { get; set; }
+    string CallerPhone { get; set; }
+    string DispatchNotes { get; set; }
+    string AssignedPriority { get; set; }
+    bool IsRejected { get; set; }
+    IncidentStatus Status { get; set; }
+    TimeSpan Duration { get; set; }
+    int CallsToFinish { get; set; }
+    DateTime? DispatchedAt { get; set; }
+    int CallsSinceDispatch { get; set; }
+}
 
-   public Incident(uint priority, string location, string description, uint numOfPeople, DateTime timeOfOccurrence, uint incidentId, IncidentStatus status)
-   {
-      this.priority = priority;
-      this.location = location;
-      this.description = description;
-      this.numOfPeople = numOfPeople;
-      this.timeOfOccurrence = timeOfOccurrence;
-      this.incidentId = incidentId;
-      this.status = status;
-   }
+public class Incident : IIncident
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Location { get; set; } = string.Empty;
+    public DateTime CallTimestamp { get; set; }
+    public string CallerName { get; set; } = string.Empty;
+    public string CallerPhone { get; set; } = string.Empty;
+    public string DispatchNotes { get; set; } = string.Empty;
 
-   public void IncidentStatus(IncidentStatus status)
-   {
-      this.status = status;
-   }
+    public string AssignedPriority { get; set; } = "Unassigned";
+    public bool IsRejected { get; set; } = false;
+    // wondered if it would be good to have calls that can be rejected so i added them anyways (we can remove them easily if you want)
+
+    public IncidentStatus Status { get; set; } = IncidentStatus.REPORTED;
+
+    // How long this type of incident takes to resolve once dispatched, or how many new calls must arrive
+    public TimeSpan Duration { get; set; } = TimeSpan.FromMinutes(5);
+    public int CallsToFinish { get; set; } = 3;
+    public DateTime? DispatchedAt { get; set; }
+    public int CallsSinceDispatch { get; set; } = 0;
+
+    public void SetStatus(IncidentStatus status)
+    {
+        this.Status = status;
+        if (status == IncidentStatus.DISPATCHED && this.DispatchedAt == null)
+        {
+            this.DispatchedAt = DateTime.Now;
+            this.CallsSinceDispatch = 0;
+        }
+    }
+
+    public bool ShouldAutoFinish(DateTime currentTime)
+    {
+        if (this.Status != IncidentStatus.DISPATCHED || this.DispatchedAt == null)
+        {
+            return false;
+        }
+
+        bool timeElapsed = (currentTime - this.DispatchedAt.Value) >= this.Duration;
+        bool enoughCallsReceived = this.CallsSinceDispatch >= this.CallsToFinish;
+
+        return timeElapsed || enoughCallsReceived;
+    }
 }

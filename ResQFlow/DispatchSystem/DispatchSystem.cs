@@ -5,6 +5,10 @@ public class DispatchSystem
     private List<Incident> incidents { get; } = new();
     private List<Dispatch> dispatches { get; } = new();
     private List<EmergencyUnit> units = new();
+    private readonly Queue<Incident> pendingIncidents = new();
+    private DateTime lastCallActivationTime = DateTime.Now;
+    private readonly TimeSpan callInterval = TimeSpan.FromSeconds(30);
+    public event Action? OnNewCallArrived;
 
     public DispatchSystem()
     {
@@ -104,11 +108,32 @@ public class DispatchSystem
                 HospitalUnitType.DOCTOR_CAR
             ),
         ];
-    }
 
-    public EmergencyUnit[] GetAvailableUnits()
-    {
-        return units.Where(unit => unit.isAvailable).ToArray();
+        List<Incident> loadedIncidents = IncidentLoader.LoadIncidents(55);
+        int startIndex = 0;
+
+        if (loadedIncidents.Count > 0)
+        {
+            Incident firstCall = loadedIncidents[0];
+            firstCall.CallTimestamp = DateTime.Now;
+            firstCall.SetStatus(IncidentStatus.REPORTED);
+            this.incidents.Add(firstCall);
+            startIndex = 1;
+        }
+
+        int initialActiveCount = Math.Min(startIndex + 8, loadedIncidents.Count);
+
+        for (int i = startIndex; i < initialActiveCount; i++)
+        {
+            loadedIncidents[i].SetStatus(IncidentStatus.REPORTED);
+            this.incidents.Add(loadedIncidents[i]);
+        }
+
+        for (int i = initialActiveCount; i < loadedIncidents.Count; i++)
+        {
+            loadedIncidents[i].SetStatus(IncidentStatus.REPORTED);
+            this.pendingIncidents.Enqueue(loadedIncidents[i]);
+        }
     }
 
     public EmergencyUnit[] GetAllUnits()
@@ -116,14 +141,67 @@ public class DispatchSystem
         return units.ToArray();
     }
 
+    private void ActivateNextPendingIncidents()
+    {
+        DateTime now = DateTime.Now;
+        while (this.pendingIncidents.Count > 0 && (now - this.lastCallActivationTime) >= this.callInterval)
+        {
+            Incident nextIncident = this.pendingIncidents.Dequeue();
+            nextIncident.CallTimestamp = now;
+            nextIncident.SetStatus(IncidentStatus.REPORTED);
+            AddIncident(nextIncident);
+            this.lastCallActivationTime = now;
+            this.OnNewCallArrived?.Invoke();
+        }
+    }
+
+    public void UpdateIncidents()
+    {
+        ActivateNextPendingIncidents();
+
+        DateTime now = DateTime.Now;
+        foreach (Incident incident in incidents)
+        {
+            if (incident.ShouldAutoFinish(now))
+            {
+                FinishIncident(incident.Id);
+            }
+        }
+    }
+
+    public void FinishIncident(int incidentId)
+    {
+        Incident? incident = incidents.Find(existingIncident => existingIncident.Id == incidentId);
+        if (incident == null)
+        {
+            throw new ArgumentException("Incident not found");
+        }
+
+        incident.SetStatus(IncidentStatus.FINISHED);
+
+        Dispatch? dispatch = dispatches.Find(existingDispatch => existingDispatch.incident.Id == incidentId);
+        if (dispatch != null)
+        {
+            dispatch.FinishDispatch();
+        }
+    }
+
+    public EmergencyUnit[] GetAvailableUnits()
+    {
+        UpdateIncidents();
+        return units.Where(unit => unit.isAvailable).ToArray();
+    }
+
     public Incident[] GetActiveIncidents()
     {
-        return incidents.Where(incident => incident.status != IncidentStatus.FINISHED).ToArray();
+        UpdateIncidents();
+        return incidents.Where(incident => incident.Status != IncidentStatus.FINISHED && !incident.IsRejected).ToArray();
     }
 
     public Incident[] GetFinishedIncidents()
     {
-        return incidents.Where(incident => incident.status == IncidentStatus.FINISHED).ToArray();
+        UpdateIncidents();
+        return incidents.Where(incident => incident.Status == IncidentStatus.FINISHED || incident.IsRejected).ToArray();
     }
 
     public void CreateDispatch(Incident incident, List<EmergencyUnit> emergencyUnits)
@@ -145,7 +223,7 @@ public class DispatchSystem
         {
             throw new ArgumentException("One or more units are unavailable");
         }
-        if (incident.status == IncidentStatus.FINISHED)
+        if (incident.Status == IncidentStatus.FINISHED || incident.IsRejected)
         {
             throw new ArgumentException(
                 "This incident is already over and cannot get new units assigned"
@@ -153,14 +231,14 @@ public class DispatchSystem
         }
 
         bool incidentExists = incidents.Any(existingIncident =>
-            existingIncident.incidentId == incident.incidentId
+            existingIncident.Id == incident.Id
         );
         if (!incidentExists)
         {
             throw new ArgumentException("Incident has not been created and cannot be dispatched");
         }
         bool dispatchExists = dispatches.Any(dispatch =>
-            dispatch.incident.incidentId == incident.incidentId
+            dispatch.incident.Id == incident.Id
         );
         if (dispatchExists)
         {
@@ -179,11 +257,20 @@ public class DispatchSystem
         }
 
         bool exists = incidents.Any(existingIncident =>
-            existingIncident.incidentId == incident.incidentId
+            existingIncident.Id == incident.Id
         );
         if (!exists)
         {
+            foreach (Incident activeIncident in incidents)
+            {
+                if (activeIncident.Status == IncidentStatus.DISPATCHED)
+                {
+                    activeIncident.CallsSinceDispatch++;
+                }
+            }
+
             incidents.Add(incident);
+            UpdateIncidents();
         }
         else
         {
@@ -202,6 +289,6 @@ public class DispatchSystem
     // TODO get dispatch based on incident id function
     public Dispatch? GetDispatchById(uint id) // possibly change to guid if incident also gets guid assigned
     {
-        return dispatches.Find(dispatch => dispatch.incident.incidentId == id);
+        return dispatches.Find(dispatch => dispatch.incident.Id == id);
     }
 }
