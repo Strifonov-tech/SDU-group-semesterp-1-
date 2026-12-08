@@ -160,6 +160,10 @@ public class Program
 
         while (isRunning)
         {
+            bool callArrivedWhileWaiting = false;
+            Action handleNewCall = () => callArrivedWhileWaiting = true;
+            this.system.OnNewCallArrived += handleNewCall;
+
             Console.Clear();
             ShowHeader($"Welcome to the main menu---Logged in as: {GetLoggedUsername()}");
             Console.WriteLine("0. Exit");
@@ -167,8 +171,16 @@ public class Program
             Console.WriteLine("2. Show Active Incidents");
             Console.WriteLine("3. Show Information");
             Console.WriteLine("4. Log Out");
+            Console.WriteLine("--------------------------");
+            Console.Write("Pick an option: ");
 
-            string input = GetUserInput("Pick an option: ");
+            string input = ReadLineWithCallRefresh(ref callArrivedWhileWaiting);
+            this.system.OnNewCallArrived -= handleNewCall;
+
+            if (callArrivedWhileWaiting && string.IsNullOrEmpty(input))
+            {
+                continue;
+            }
 
             if (!uint.TryParse(input, out uint number))
             {
@@ -177,7 +189,7 @@ public class Program
                 continue;
             }
 
-            switch(number)
+            switch (number)
             {
                 case 0:
                     Console.WriteLine("Logging out...");
@@ -200,7 +212,49 @@ public class Program
                     Console.WriteLine("Invalid input. Please enter a valid number");
                     Console.ReadKey();
                     break;
+            }
+        }
+    }
 
+    private string ReadLineWithCallRefresh(ref bool callArrivedWhileWaiting)
+    {
+        System.Text.StringBuilder buffer = new System.Text.StringBuilder();
+
+        while (true)
+        {
+            this.system.UpdateIncidents();
+
+            if (callArrivedWhileWaiting && buffer.Length == 0)
+            {
+                callArrivedWhileWaiting = false;
+                return string.Empty;
+            }
+
+            if (Console.KeyAvailable)
+            {
+                ConsoleKeyInfo keyInfo = Console.ReadKey(intercept: true);
+                if (keyInfo.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return buffer.ToString();
+                }
+                if (keyInfo.Key == ConsoleKey.Backspace)
+                {
+                    if (buffer.Length > 0)
+                    {
+                        buffer.Length--;
+                        Console.Write("\b \b");
+                    }
+                }
+                else if (!char.IsControl(keyInfo.KeyChar))
+                {
+                    buffer.Append(keyInfo.KeyChar);
+                    Console.Write(keyInfo.KeyChar);
+                }
+            }
+            else
+            {
+                System.Threading.Thread.Sleep(100);
             }
         }
     }
@@ -242,9 +296,9 @@ public class Program
         // TODO show the information about the incident
         // TODO show the menu for dispatching stuff?
         uint currentPage = 1;
-        Incident[] activeIncidents = this.system.GetActiveIncidents();
         while (true)
         {
+            IIncident[] activeIncidents = this.system.GetActiveIncidents().Cast<IIncident>().ToArray();
             Console.Clear();
             ShowHeader($"Active Incident---Logged in as: {GetLoggedUsername()}");
             if (activeIncidents.Length == 0)
@@ -257,7 +311,8 @@ public class Program
             Console.WriteLine("0: Exit to Main menu");
             var (startIndex, endIndex) = ShowPaginatedResults(activeIncidents, currentPage, (incident, number) =>
             {
-                Console.WriteLine($"{number}: {incident.incidentId} - {incident.status.ToString()}");
+                string rejectedTag = incident.IsRejected ? " [REJECTED]" : "";
+                Console.WriteLine($"{number}: #{incident.Id} - {incident.Title} | {incident.Status} ({incident.AssignedPriority}){rejectedTag}");
             });
 
             string input = GetUserInput("Pick an option: ");
@@ -281,7 +336,7 @@ public class Program
                 default:
                     if (choice <= endIndex - startIndex)
                     {
-                        Incident selectedIncident = activeIncidents[startIndex + choice - 1];
+                        IIncident selectedIncident = activeIncidents[startIndex + choice - 1];
                         ShowIncidentDispatchMenu(selectedIncident);
                     } else
                     {
@@ -368,20 +423,20 @@ public class Program
         }
     }
 
-    private void ShowIncidentDispatchMenu(Incident incident)
+    private void ShowIncidentDispatchMenu(IIncident incident)
     {
         while (true)
         {
             Console.Clear();
 
-            ShowHeader($"Dispatch Management - Incident #{incident.incidentId}");
+            ShowHeader($"Dispatch Management - Incident #{incident.Id}");
+            ShowIncidentInformation(incident);
+            Console.WriteLine("--------------------------------");
 
             Console.WriteLine("0: Return to active incidents");
             Console.WriteLine("1: Assign units");
-            if (incident.status == IncidentStatus.DISPATCHED)
-            {
-                Console.WriteLine("2: Remove assigned units");
-            }
+            Console.WriteLine("2: Remove assigned units");
+            Console.WriteLine("3: Assign priority (1-4)");
 
             string input = GetUserInput("Pick an option: ");
 
@@ -398,18 +453,40 @@ public class Program
                     return;
 
                 case 1:
+                    // Prompt for priority if still unassigned
+                    if (incident.AssignedPriority == "Unassigned")
+                    {
+                        AssignIncidentPriority(incident);
+                    }
+
                     // Assign units
                     EmergencyUnit[] units = this.system.GetAvailableUnits();
                     List<EmergencyUnit> pickedUnits = SelectUnits(units);
-                    if (pickedUnits.Count==0) break;
-                    this.system.CreateDispatch(incident, pickedUnits);
+                    if (pickedUnits.Count == 0) break;
+                    if (incident is Incident concreteIncident)
+                    {
+                        this.system.CreateDispatch(concreteIncident, pickedUnits);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Unsupported incident type.");
+                        Console.ReadKey();
+                    }
                     break;
 
                 case 2:
-                    if (incident.status != IncidentStatus.DISPATCHED) break;
-                    Dispatch? dispatch = this.system.GetDispatchById(incident.incidentId);
-                    if (dispatch == null) throw new Exception("Dispatch shouldn't be null if the incident is dispatched");
+                    Dispatch? dispatch = this.system.GetDispatchById((uint)incident.Id);
+                    if (dispatch == null)
+                    {
+                        Console.WriteLine("No dispatch exists for this incident yet.");
+                        Console.ReadKey();
+                        break;
+                    }
                     ShowRemoveUnits(dispatch);
+                    break;
+
+                case 3:
+                    AssignIncidentPriority(incident);
                     break;
 
                 default:
@@ -418,6 +495,24 @@ public class Program
                     break;
             }
         }
+    }
+
+    private void AssignIncidentPriority(IIncident incident)
+    {
+        Console.WriteLine("Priority Levels: 1 (Critical) | 2 (High) | 3 (Medium) | 4 (Low)");
+        string priorityInput = GetUserInput("Enter priority (1-4): ");
+
+        if (int.TryParse(priorityInput, out int priority) && priority >= 1 && priority <= 4)
+        {
+            incident.AssignedPriority = $"Priority {priority}";
+            Console.WriteLine($"Priority updated to {incident.AssignedPriority}.");
+        }
+        else
+        {
+            Console.WriteLine("Invalid priority. Please enter a number from 1 to 4.");
+        }
+
+        Console.ReadKey();
     }
 
     private void ShowRemoveUnits(Dispatch dispatch)
@@ -511,16 +606,18 @@ public class Program
         }
     }
 
-    private void ShowIncidentInformation(Incident incident)
+    private void ShowIncidentInformation(IIncident incident)
     {
-        Console.Clear();
-        ShowHeader($"Incident {incident.incidentId}---Logged in as: {GetLoggedUsername()}");
-        Console.WriteLine($"ID: {incident.incidentId}");
-        Console.WriteLine($"Location: {incident.location}");
-        Console.WriteLine($"Priority: {incident.priority}");
-        Console.WriteLine($"Status: {incident.status}");
-        Console.WriteLine($"Occured at: {incident.timeOfOccurrence}");
-        Console.WriteLine($"Number of people in emergency: {incident.numOfPeople}");
+        Console.WriteLine($"ID: {incident.Id}");
+        Console.WriteLine($"Title: {incident.Title}");
+        Console.WriteLine($"Location: {incident.Location}");
+        Console.WriteLine($"Priority: {incident.AssignedPriority}");
+        Console.WriteLine($"Status: {incident.Status}");
+        Console.WriteLine($"Rejected: {incident.IsRejected}");
+        Console.WriteLine($"Caller: {incident.CallerName} ({incident.CallerPhone})");
+        Console.WriteLine($"Call Time: {incident.CallTimestamp}");
+        Console.WriteLine($"Description: {incident.Description}");
+        Console.WriteLine($"Dispatch Notes: {incident.DispatchNotes}");
     }
 
     /// <summary>
@@ -573,7 +670,7 @@ public class Program
     private void ShowHistoryMenu()
     {
         uint currentPage = 1;
-        Incident[] finishedIncidents = this.system.GetFinishedIncidents();
+        IIncident[] finishedIncidents = this.system.GetFinishedIncidents().Cast<IIncident>().ToArray();
         while (true)
         {
             Console.Clear();
@@ -588,7 +685,7 @@ public class Program
             Console.WriteLine("0: Exit to Main menu");
             var (startIndex, endIndex) = ShowPaginatedResults(finishedIncidents, currentPage, (incident, number) =>
             {
-                Console.WriteLine($"{number}: {incident.incidentId} - {incident.timestamp}");
+                Console.WriteLine($"{number}: #{incident.Id} - {incident.Title} ({incident.CallTimestamp})");
             });
 
             string input = GetUserInput("Pick an option: ");
@@ -612,7 +709,9 @@ public class Program
                 default:
                     if (choice <= endIndex - startIndex)
                     {
-                        Incident selectedIncident = finishedIncidents[startIndex + choice - 1];
+                        IIncident selectedIncident = finishedIncidents[startIndex + choice - 1];
+                        Console.Clear();
+                        ShowHeader($"Incident #{selectedIncident.Id}---Logged in as: {GetLoggedUsername()}");
                         ShowIncidentInformation(selectedIncident);
                         Console.WriteLine("Enter any key to return to the previous menu...");
                         Console.ReadKey();

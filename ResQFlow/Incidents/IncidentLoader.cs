@@ -1,24 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-namespace EmergencyDispatchSystem
+namespace ResQFlow
 {
-    public class Incident
-    {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
-        public string Location { get; set; }
-        public DateTime CallTimestamp { get; set; }
-        public string CallerName { get; set; }
-        public string CallerPhone { get; set; }
-        public string DispatchNotes { get; set; }
-
-        public string AssignedPriority { get; set; } = "Unassigned";
-        public bool IsRejected { get; set; } = false;
-        // wondered if it would be good to have calls that can be rejected so i added them anyways (we can remove them easily if you want)
-    }
-
     public static class IncidentLoader
     {
         private static readonly Random _rng = new Random();
@@ -174,6 +158,28 @@ namespace EmergencyDispatchSystem
             ("Tv Remote Broken", "Caller dialed emergency line asking how to reprogram their television remote control.", "Confirmed no actual emergency.")
         };
 
+        private static (TimeSpan Duration, int CallsToFinish) GetIncidentResolutionConfig(string title)
+        {
+            // Major / prolonged emergencies (long duration, more calls)
+            if (title.Contains("Fire") || title.Contains("Collapse") || title.Contains("Chemical Spill")
+                || title.Contains("Gas Main") || title.Contains("Dead Body") || title.Contains("Death")
+                || title.Contains("Fatal") || title.Contains("Hostage") || title.Contains("Kidnapping"))
+            {
+                return (TimeSpan.FromMinutes(10), 6);
+            }
+
+            // High-urgency medical / violent crime / major collisions (medium duration)
+            if (title.Contains("Cardiac") || title.Contains("Stroke") || title.Contains("Overdose")
+                || title.Contains("Drowning") || title.Contains("Stabbing") || title.Contains("Shot")
+                || title.Contains("Shooting") || title.Contains("Collision") || title.Contains("Assault")
+                || title.Contains("Home Invasion") || title.Contains("Robbery"))
+            {
+                return (TimeSpan.FromMinutes(5), 4);
+            }
+
+            // Minor / quick incidents (short duration, few calls)
+            return (TimeSpan.FromMinutes(2), 2);
+        }
 
         // 55 would be enough we can also do it to be asked in the beginning!!!
         public static List<Incident> LoadIncidents(int count = 55)
@@ -200,6 +206,7 @@ namespace EmergencyDispatchSystem
                 string location = SonderborgLocations[_rng.Next(SonderborgLocations.Count)];
                 string caller = CallerNames[_rng.Next(CallerNames.Count)];
                 string phone = GenerateDanishPhoneNumber(caller);
+                var (duration, callsToFinish) = GetIncidentResolutionConfig(template.Title);
 
                 incidents.Add(new Incident
                 {
@@ -212,7 +219,10 @@ namespace EmergencyDispatchSystem
                     CallerPhone = phone,
                     DispatchNotes = template.DispatchNotes,
                     AssignedPriority = "Unassigned",
-                    IsRejected = false
+                    IsRejected = false,
+                    Status = IncidentStatus.REPORTED,
+                    Duration = duration,
+                    CallsToFinish = callsToFinish
                 });
             }
 
