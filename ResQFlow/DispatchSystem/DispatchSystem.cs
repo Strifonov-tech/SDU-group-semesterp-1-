@@ -282,11 +282,9 @@ public class DispatchSystem
 
     public Dispatch[] GetDispatches()
     {
-        // TODO replace this default value with the actual value
         return dispatches.ToArray(); // default value so the code compiles for now
     }
 
-    // TODO get dispatch based on incident id function
     public Dispatch? GetDispatchById(uint id) // possibly change to guid if incident also gets guid assigned
     {
         return dispatches.Find(dispatch => dispatch.incident.Id == id);

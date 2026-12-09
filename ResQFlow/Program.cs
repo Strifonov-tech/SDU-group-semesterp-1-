@@ -281,8 +281,7 @@ public class Program
         ShowHeader("App Information");
         Console.WriteLine("ResQFlow project for Semester 1 Software Engineering");
         Console.WriteLine("Credits: Group 1");
-        // TODO add full names here
-        Console.WriteLine("Richard Svajdlenka, Rares, Camilla, Svetoslav, Fabio, Xenia");
+        Console.WriteLine("Richard, Rares, Camilla, Svetoslav, Fabio, Xenia");
         Console.WriteLine("Enter any key to return to main menu!");
         Console.ReadKey();
     }
@@ -293,8 +292,6 @@ public class Program
     /// </summary>
     private void ShowActiveIncidentMenu()
     {
-        // TODO show the information about the incident
-        // TODO show the menu for dispatching stuff?
         uint currentPage = 1;
         while (true)
         {
@@ -308,7 +305,7 @@ public class Program
                 return;
             }
 
-            
+
             var (startIndex, endIndex) = ShowPaginatedResults(activeIncidents, currentPage, (incident, number) =>
             {
                 string rejectedTag = incident.IsRejected ? " [REJECTED]" : "";
@@ -453,10 +450,15 @@ public class Program
                     return;
 
                 case 1:
+                { /* C# for some reason doesn't allow you to declare variables with the same name between cases as it
+                 doesn't consider these cases to be different scopes. Adding brackets fixes this leading to the
+                 weirdest syntax I have ever seen in coding... */
                     // Prompt for priority if still unassigned
                     if (incident.AssignedPriority == "Unassigned")
                     {
                         AssignIncidentPriority(incident);
+                        // if the user selects wrong input. just go back rather than allowing the user to continue
+                        if (incident.AssignedPriority == "Unassigned") break;
                     }
 
                     // Assign units
@@ -465,7 +467,16 @@ public class Program
                     if (pickedUnits.Count == 0) break;
                     if (incident is Incident concreteIncident)
                     {
-                        this.system.CreateDispatch(concreteIncident, pickedUnits);
+                        // this repeats in case 2 so that's why the case comment at the top
+                        Dispatch? dispatch = this.system.GetDispatchById((uint)incident.Id);
+                        if (dispatch != null)
+                        {
+                            // if dispatch was already done, add units to it rather than trying to create a new one
+                            pickedUnits.ForEach((EmergencyUnit unit) => dispatch.assignUnit(unit));
+                        } else
+                        {
+                            this.system.CreateDispatch(concreteIncident, pickedUnits);
+                        }
                     }
                     else
                     {
@@ -473,8 +484,9 @@ public class Program
                         Console.ReadKey();
                     }
                     break;
-
+                }
                 case 2:
+                {
                     Dispatch? dispatch = this.system.GetDispatchById((uint)incident.Id);
                     if (dispatch == null)
                     {
@@ -484,7 +496,7 @@ public class Program
                     }
                     ShowRemoveUnits(dispatch);
                     break;
-
+                }
                 case 3:
                     AssignIncidentPriority(incident);
                     break;
@@ -682,7 +694,7 @@ public class Program
                 return;
             }
 
-            
+
             var (startIndex, endIndex) = ShowPaginatedResults(finishedIncidents, currentPage, (incident, number) =>
             {
                 Console.WriteLine($"{number}: #{incident.Id} - {incident.Title} ({incident.CallTimestamp})");
