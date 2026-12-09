@@ -166,11 +166,11 @@ public class Program
 
             Console.Clear();
             ShowHeader($"Welcome to the main menu---Logged in as: {GetLoggedUsername()}");
-            Console.WriteLine("0. Exit");
             Console.WriteLine("1. Show History");
             Console.WriteLine("2. Show Active Incidents");
             Console.WriteLine("3. Show Information");
             Console.WriteLine("4. Log Out");
+            Console.WriteLine("0. Exit");
             Console.WriteLine("--------------------------");
             Console.Write("Pick an option: ");
 
@@ -308,13 +308,13 @@ public class Program
                 return;
             }
 
-            Console.WriteLine("0: Exit to Main menu");
+            
             var (startIndex, endIndex) = ShowPaginatedResults(activeIncidents, currentPage, (incident, number) =>
             {
                 string rejectedTag = incident.IsRejected ? " [REJECTED]" : "";
                 Console.WriteLine($"{number}: #{incident.Id} - {incident.Title} | {incident.Status} ({incident.AssignedPriority}){rejectedTag}");
             });
-
+            Console.WriteLine("0: Exit to Main menu");
             string input = GetUserInput("Pick an option: ");
             if (!uint.TryParse(input, out uint choice))
             {
@@ -433,10 +433,10 @@ public class Program
             ShowIncidentInformation(incident);
             Console.WriteLine("--------------------------------");
 
-            Console.WriteLine("0: Return to active incidents");
             Console.WriteLine("1: Assign units");
             Console.WriteLine("2: Remove assigned units");
             Console.WriteLine("3: Assign priority (1-4)");
+            Console.WriteLine("0: Return to active incidents");
 
             string input = GetUserInput("Pick an option: ");
 
@@ -682,12 +682,12 @@ public class Program
                 return;
             }
 
-            Console.WriteLine("0: Exit to Main menu");
+            
             var (startIndex, endIndex) = ShowPaginatedResults(finishedIncidents, currentPage, (incident, number) =>
             {
                 Console.WriteLine($"{number}: #{incident.Id} - {incident.Title} ({incident.CallTimestamp})");
             });
-
+            Console.WriteLine("0: Exit to Main menu");
             string input = GetUserInput("Pick an option: ");
             if (!uint.TryParse(input, out uint choice))
             {
