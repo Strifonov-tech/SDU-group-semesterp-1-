@@ -149,8 +149,8 @@ public class DispatchSystem
             Incident nextIncident = this.pendingIncidents.Dequeue();
             nextIncident.CallTimestamp = now;
             nextIncident.SetStatus(IncidentStatus.REPORTED);
-            AddIncident(nextIncident);
             this.lastCallActivationTime = now;
+            AddIncident(nextIncident);
             this.OnNewCallArrived?.Invoke();
         }
     }
