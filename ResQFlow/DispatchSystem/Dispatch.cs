@@ -14,7 +14,7 @@ public class Dispatch
         incident.SetStatus(IncidentStatus.DISPATCHED);
         foreach (EmergencyUnit unit in assignedUnits)
         {
-            unit.isAvailable = false;
+            unit.Occupy();
         }
     }
 
@@ -27,7 +27,7 @@ public class Dispatch
         else
         {
             assignedUnits.Add(unit);
-            unit.isAvailable = false;
+            unit.Occupy();
         } //If the periferals are available and the unit is not a null, then said unit is getting dispatched and its availability is set to false(cant be sent anymore till it gets back);
     }
 
@@ -40,7 +40,7 @@ public class Dispatch
         else
         {
             assignedUnits.Remove(unit);
-            unit.isAvailable = true;
+            unit.Free();
         } //Basiclly the unit is called back, it can be because its be wrongfully sent or some other reason;
     }
 
@@ -48,7 +48,7 @@ public class Dispatch
     {
         foreach (EmergencyUnit unit in assignedUnits)
         {
-            unit.isAvailable = true;
+            unit.Free();
         }
         assignedUnits.Clear();
     }
