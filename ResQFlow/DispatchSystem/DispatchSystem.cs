@@ -115,7 +115,7 @@ public class DispatchSystem
         if (loadedIncidents.Count > 0)
         {
             Incident firstCall = loadedIncidents[0];
-            firstCall.CallTimestamp = DateTime.Now;
+            firstCall.SetCallTimestamp(DateTime.Now);
             firstCall.SetStatus(IncidentStatus.REPORTED);
             this.incidents.Add(firstCall);
             startIndex = 1;
@@ -147,7 +147,7 @@ public class DispatchSystem
         while (this.pendingIncidents.Count > 0 && (now - this.lastCallActivationTime) >= this.callInterval)
         {
             Incident nextIncident = this.pendingIncidents.Dequeue();
-            nextIncident.CallTimestamp = now;
+            nextIncident.SetCallTimestamp(now);
             nextIncident.SetStatus(IncidentStatus.REPORTED);
             this.lastCallActivationTime = now;
             AddIncident(nextIncident);
@@ -265,7 +265,7 @@ public class DispatchSystem
             {
                 if (activeIncident.Status == IncidentStatus.DISPATCHED)
                 {
-                    activeIncident.CallsSinceDispatch++;
+                    activeIncident.AddCall();
                 }
             }
 

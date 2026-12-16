@@ -516,7 +516,7 @@ public class Program
 
         if (int.TryParse(priorityInput, out int priority) && priority >= 1 && priority <= 4)
         {
-            incident.AssignedPriority = $"Priority {priority}";
+            incident.SetAssignedPriority($"Priority {priority}");
             Console.WriteLine($"Priority updated to {incident.AssignedPriority}.");
         }
         else

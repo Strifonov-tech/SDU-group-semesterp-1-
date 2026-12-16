@@ -209,21 +209,18 @@ namespace ResQFlow
                 var (duration, callsToFinish) = GetIncidentResolutionConfig(template.Title);
 
                 incidents.Add(new Incident
-                {
-                    Id = 1001 + i,
-                    Title = template.Title,
-                    Description = template.Description,
-                    Location = location,
-                    CallTimestamp = currentCallTime,
-                    CallerName = caller,
-                    CallerPhone = phone,
-                    DispatchNotes = template.DispatchNotes,
-                    AssignedPriority = "Unassigned",
-                    IsRejected = false,
-                    Status = IncidentStatus.REPORTED,
-                    Duration = duration,
-                    CallsToFinish = callsToFinish
-                });
+                (
+                    1001 + i,
+                    template.Title,
+                    template.Description,
+                    location,
+                    currentCallTime,
+                    caller,
+                    phone,
+                    template.DispatchNotes,
+                    duration,
+                    callsToFinish
+                ));
             }
 
             return incidents;
