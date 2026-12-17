@@ -2,32 +2,36 @@ namespace ResQFlow;
 
 public class Dispatch
 {
+    private readonly List<EmergencyUnit> assignedUnitsList = new();
     public readonly Incident incident;
-    public List<EmergencyUnit> assignedUnits { get; } = new();
+    public IReadOnlyList<EmergencyUnit> assignedUnits => assignedUnitsList;
     public DateTime timestamp { get; }
     public Guid id { get; } = Guid.NewGuid(); //The function Guid id = Guid.NewGuid() generates automaticly an unique Id for the index "id", everytime a new object is created;
 
     public Dispatch(Incident incident, List<EmergencyUnit> assignedUnits)
     {
         this.incident = incident;
-        this.assignedUnits = assignedUnits;
+		this.timestamp = DateTime.Now;
+        this.assignedUnitsList.AddRange(assignedUnits);
         incident.SetStatus(IncidentStatus.DISPATCHED);
         foreach (EmergencyUnit unit in assignedUnits)
         {
-            unit.isAvailable = false;
+            unit.Occupy();
         }
     }
 
     public void assignUnit(EmergencyUnit unit)
     {
+		if(incident.Status==IncidentStatus.FINISHED || incident.IsRejected){
+			throw new InvalidOperationException("This incident is closed. Units can't be assigned.");}
         if (unit == null || !unit.isAvailable)
         {
             throw new ArgumentException("Unit not available or field not filled");
         } //In case the "unit" variable is either a null or it isn't available;
         else
         {
-            assignedUnits.Add(unit);
-            unit.isAvailable = false;
+            assignedUnitsList.Add(unit);
+            unit.Occupy();
         } //If the periferals are available and the unit is not a null, then said unit is getting dispatched and its availability is set to false(cant be sent anymore till it gets back);
     }
 
@@ -39,8 +43,8 @@ public class Dispatch
         } //If the "unit" variable is a null or is already available;
         else
         {
-            assignedUnits.Remove(unit);
-            unit.isAvailable = true;
+            assignedUnitsList.Remove(unit);
+            unit.Free();
         } //Basiclly the unit is called back, it can be because its be wrongfully sent or some other reason;
     }
 
@@ -48,8 +52,8 @@ public class Dispatch
     {
         foreach (EmergencyUnit unit in assignedUnits)
         {
-            unit.isAvailable = true;
+            unit.Free();
         }
-        assignedUnits.Clear();
+        assignedUnitsList.Clear();
     }
 }

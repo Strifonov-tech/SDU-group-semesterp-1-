@@ -430,6 +430,13 @@ public class Program
             ShowIncidentInformation(incident);
             Console.WriteLine("--------------------------------");
 
+            if (incident.Status == IncidentStatus.FINISHED || incident.IsRejected)
+            {
+                Console.WriteLine("This incident is closed. Press any key to go back...");
+                Console.ReadKey();
+                return;
+            }
+
             Console.WriteLine("1: Assign units");
             Console.WriteLine("2: Remove assigned units");
             Console.WriteLine("3: Assign priority (1-4)");
@@ -463,6 +470,13 @@ public class Program
 
                     // Assign units
                     EmergencyUnit[] units = this.system.GetAvailableUnits();
+                    // updates the system, so the incident may have just finished
+                    if (incident.Status == IncidentStatus.FINISHED)
+                    {
+                        Console.WriteLine("This incident has already been finished. No units can be assigned.");
+                        Console.ReadKey();
+                        return;
+                    }
                     List<EmergencyUnit> pickedUnits = SelectUnits(units);
                     if (pickedUnits.Count == 0) break;
                     if (incident is Incident concreteIncident)
@@ -516,7 +530,7 @@ public class Program
 
         if (int.TryParse(priorityInput, out int priority) && priority >= 1 && priority <= 4)
         {
-            incident.AssignedPriority = $"Priority {priority}";
+            incident.SetAssignedPriority($"Priority {priority}");
             Console.WriteLine($"Priority updated to {incident.AssignedPriority}.");
         }
         else
@@ -535,7 +549,7 @@ public class Program
         while (true)
         {
             Console.Clear();
-            ShowHeader($"Remove Units - Incident #{dispatch.id}");
+            ShowHeader($"Remove Units - Incident #{dispatch.incident.Id}");
 
             if (dispatch.assignedUnits.Count == 0)
             {
