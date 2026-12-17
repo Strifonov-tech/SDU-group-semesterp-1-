@@ -549,7 +549,7 @@ public class Program
         while (true)
         {
             Console.Clear();
-            ShowHeader($"Remove Units - Incident #{dispatch.id}");
+            ShowHeader($"Remove Units - Incident #{dispatch.incident.Id}");
 
             if (dispatch.assignedUnits.Count == 0)
             {
