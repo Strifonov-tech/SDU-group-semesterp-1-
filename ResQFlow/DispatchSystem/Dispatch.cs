@@ -11,6 +11,7 @@ public class Dispatch
     public Dispatch(Incident incident, List<EmergencyUnit> assignedUnits)
     {
         this.incident = incident;
+		this.timestamp = DateTime.Now;
         this.assignedUnitsList.AddRange(assignedUnits);
         incident.SetStatus(IncidentStatus.DISPATCHED);
         foreach (EmergencyUnit unit in assignedUnits)
