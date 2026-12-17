@@ -21,6 +21,8 @@ public class Dispatch
 
     public void assignUnit(EmergencyUnit unit)
     {
+		if(incident.Status==IncidentStatus.FINISHED || incident.IsRejected){
+			throw new InvalidOperationException("This incident is closed. Units can't be assigned.");}
         if (unit == null || !unit.isAvailable)
         {
             throw new ArgumentException("Unit not available or field not filled");
