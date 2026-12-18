@@ -179,7 +179,7 @@ public class DispatchSystem
 
         incident.SetStatus(IncidentStatus.FINISHED);
 
-        Dispatch? dispatch = dispatches.Find(existingDispatch => existingDispatch.incident.Id == incidentId);
+        Dispatch? dispatch = dispatches.Find(existingDispatch => existingDispatch.Incident.Id == incidentId);
         if (dispatch != null)
         {
             dispatch.FinishDispatch();
@@ -238,7 +238,7 @@ public class DispatchSystem
             throw new ArgumentException("Incident has not been created and cannot be dispatched");
         }
         bool dispatchExists = dispatches.Any(dispatch =>
-            dispatch.incident.Id == incident.Id
+            dispatch.Incident.Id == incident.Id
         );
         if (dispatchExists)
         {
@@ -287,6 +287,6 @@ public class DispatchSystem
 
     public Dispatch? GetDispatchById(uint id) // possibly change to guid if incident also gets guid assigned
     {
-        return dispatches.Find(dispatch => dispatch.incident.Id == id);
+        return dispatches.Find(dispatch => dispatch.Incident.Id == id);
     }
 }

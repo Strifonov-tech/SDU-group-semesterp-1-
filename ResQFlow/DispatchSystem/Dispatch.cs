@@ -3,14 +3,14 @@ namespace ResQFlow;
 public class Dispatch
 {
     private readonly List<EmergencyUnit> assignedUnitsList = new();
-    public readonly Incident incident;
+    public Incident Incident { get; }
     public IReadOnlyList<EmergencyUnit> assignedUnits => assignedUnitsList;
     public DateTime timestamp { get; }
     public Guid id { get; } = Guid.NewGuid(); //The function Guid id = Guid.NewGuid() generates automaticly an unique Id for the index "id", everytime a new object is created;
 
     public Dispatch(Incident incident, List<EmergencyUnit> assignedUnits)
     {
-        this.incident = incident;
+        this.Incident = incident;
 		this.timestamp = DateTime.Now;
         this.assignedUnitsList.AddRange(assignedUnits);
         incident.SetStatus(IncidentStatus.DISPATCHED);
@@ -22,7 +22,7 @@ public class Dispatch
 
     public void assignUnit(EmergencyUnit unit)
     {
-		if(incident.Status==IncidentStatus.FINISHED || incident.IsRejected){
+		if(Incident.Status==IncidentStatus.FINISHED || Incident.IsRejected){
 			throw new InvalidOperationException("This incident is closed. Units can't be assigned.");}
         if (unit == null || !unit.isAvailable)
         {
