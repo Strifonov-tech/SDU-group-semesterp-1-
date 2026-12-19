@@ -192,11 +192,21 @@ public class DispatchSystem
         UpdateIncidents();
         return units.Where(unit => unit.isAvailable).ToArray();
     }
+    
+    private int PriorityRank(string assignedPriority)
+    {
+       string[] parts = assignedPriority.Split(' ');
+       return parts.Length == 2 && int.TryParse(parts[1], out int level) ? level : 0;
+    }
 
     public Incident[] GetActiveIncidents()
     {
         UpdateIncidents();
-        return incidents.Where(incident => incident.Status != IncidentStatus.FINISHED && !incident.IsRejected).ToArray();
+        return incidents
+            .Where(incident => incident.Status != IncidentStatus.FINISHED && !incident.IsRejected)
+            .OrderBy(incident => PriorityRank(incident.AssignedPriority))
+            .ThenBy(incident => incident.CallTimestamp)
+            .ToArray();
     }
 
     public Incident[] GetFinishedIncidents()
