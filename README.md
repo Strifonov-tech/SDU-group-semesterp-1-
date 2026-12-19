@@ -41,9 +41,6 @@ flowchart TD
 
 The incident lists use sample data, and unit assignment/removal is not implemented yet.
 
-### Flowgorithm version
 
-Open [Documents/ResQFlow-Flowgorithm.fprg](./Documents/ResQFlow-Flowgorithm.fprg) in Flowgorithm.
-The flow includes the three-attempt login and the main menu loop.
 
 ![UML Diagram](./Documents/UMLFinalDiagram.png)
