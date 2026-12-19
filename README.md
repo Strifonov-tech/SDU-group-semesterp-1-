@@ -39,6 +39,7 @@ flowchart TD
     D -- Exit --> E
 ```
 
+The incident lists use randomly generated sample data
 
 
 
