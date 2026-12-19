@@ -115,7 +115,7 @@ public class DispatchSystem
         if (loadedIncidents.Count > 0)
         {
             Incident firstCall = loadedIncidents[0];
-            firstCall.SetCallTimestamp(DateTime.Now);
+            firstCall.SetCallTimestamp(DateTime.Now); 
             firstCall.SetStatus(IncidentStatus.REPORTED);
             this.incidents.Add(firstCall);
             startIndex = 1;
@@ -125,6 +125,7 @@ public class DispatchSystem
 
         for (int i = startIndex; i < initialActiveCount; i++)
         {
+            loadedIncidents[i].SetCallTimestamp(DateTime.Now); 
             loadedIncidents[i].SetStatus(IncidentStatus.REPORTED);
             this.incidents.Add(loadedIncidents[i]);
         }
