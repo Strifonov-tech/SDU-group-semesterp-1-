@@ -39,7 +39,7 @@ flowchart TD
     D -- Exit --> E
 ```
 
-The incident lists use sample data, and unit assignment/removal is not implemented yet.
+
 
 
 
