@@ -115,7 +115,7 @@ public class DispatchSystem
         if (loadedIncidents.Count > 0)
         {
             Incident firstCall = loadedIncidents[0];
-            firstCall.SetCallTimestamp(DateTime.Now);
+            firstCall.SetCallTimestamp(DateTime.Now); 
             firstCall.SetStatus(IncidentStatus.REPORTED);
             this.incidents.Add(firstCall);
             startIndex = 1;
@@ -125,6 +125,7 @@ public class DispatchSystem
 
         for (int i = startIndex; i < initialActiveCount; i++)
         {
+            loadedIncidents[i].SetCallTimestamp(DateTime.Now); 
             loadedIncidents[i].SetStatus(IncidentStatus.REPORTED);
             this.incidents.Add(loadedIncidents[i]);
         }
@@ -179,7 +180,7 @@ public class DispatchSystem
 
         incident.SetStatus(IncidentStatus.FINISHED);
 
-        Dispatch? dispatch = dispatches.Find(existingDispatch => existingDispatch.incident.Id == incidentId);
+        Dispatch? dispatch = dispatches.Find(existingDispatch => existingDispatch.Incident.Id == incidentId);
         if (dispatch != null)
         {
             dispatch.FinishDispatch();
@@ -191,11 +192,21 @@ public class DispatchSystem
         UpdateIncidents();
         return units.Where(unit => unit.isAvailable).ToArray();
     }
+    
+    private int PriorityRank(string assignedPriority)
+    {
+       string[] parts = assignedPriority.Split(' ');
+       return parts.Length == 2 && int.TryParse(parts[1], out int level) ? level : 0;
+    }
 
     public Incident[] GetActiveIncidents()
     {
         UpdateIncidents();
-        return incidents.Where(incident => incident.Status != IncidentStatus.FINISHED && !incident.IsRejected).ToArray();
+        return incidents
+            .Where(incident => incident.Status != IncidentStatus.FINISHED && !incident.IsRejected)
+            .OrderBy(incident => PriorityRank(incident.AssignedPriority))
+            .ThenBy(incident => incident.CallTimestamp)
+            .ToArray();
     }
 
     public Incident[] GetFinishedIncidents()
@@ -238,7 +249,7 @@ public class DispatchSystem
             throw new ArgumentException("Incident has not been created and cannot be dispatched");
         }
         bool dispatchExists = dispatches.Any(dispatch =>
-            dispatch.incident.Id == incident.Id
+            dispatch.Incident.Id == incident.Id
         );
         if (dispatchExists)
         {
@@ -287,6 +298,6 @@ public class DispatchSystem
 
     public Dispatch? GetDispatchById(uint id) // possibly change to guid if incident also gets guid assigned
     {
-        return dispatches.Find(dispatch => dispatch.incident.Id == id);
+        return dispatches.Find(dispatch => dispatch.Incident.Id == id);
     }
 }
