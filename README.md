@@ -18,8 +18,8 @@ minimize casualties, mitigate avoidable injuries, and ultimately save lives.
 
 ## Software design
 
-### Application flow
-
+### Flowchart
+![Flowchart](./Documents/Flowchart.png)
 
 
 The incident lists use randomly generated sample data
